@@ -1,5 +1,5 @@
-import * as bitty from './bitty.js';
-import * as bitty_menu from '/bitty-menu.js';
+import * as bitty from './bitty.js?pages=1';
+import * as bitty_menu from './bitty-menu.js?pages=1';
 
 window.bitty = bitty;
 window.el = bitty.el;
@@ -76,13 +76,12 @@ window.onload = async function() {
   }
   // content.addEventListener("keydown", handleKey);
   // content.addEventListener("keyup", handleInput);
-  QS("#doc-title").addEventListener("keyup", handleInput);
-  Array.from(document.getElementsByTagName("input")).forEach(i => i.addEventListener("keydown", handleInput))
+  QS("#md-contents").addEventListener("input", handleInput);
   document.getElementById("md-include").addEventListener("change", handleMetadataCheckbox);
 
   document.getElementById("drop-zone").addEventListener("drop", handleDrop);
   document.getElementById("drop-zone").addEventListener("dragover", e => e.preventDefault());
-  editor.addEventListener("paste", handlePaste);
+  // 붙여넣은 주소는 외부 사이트에서 자동으로 가져오지 않습니다.
   // content.contentEditable = "true";
   editor.focus();
   // document.execCommand("selectAll", false, null);
@@ -108,22 +107,22 @@ window.onload = async function() {
   if (hash.length) {
     var slashIndex = hash.indexOf("/");
     var title = hash.substring(0, slashIndex);
-    if (title.length)
-      QS("#doc-title").innerText = document.title = decodeURIComponent(
-        title.replace(/_/g, " ")
-      );
+    title = decodeURIComponent(title);
+    QS("#md-title").value = document.title = title;
     hash = hash.substring(slashIndex + 1);
     updateLink(hash, {title});
     if (hash.startsWith("?")) {
       hash = hash.substring(1);
       let durl = new bitty.DataURL(hash);
       durl = await durl.decompress();
-      let htmlContent = durl.data;
-      setContent(htmlContent);
+      const html = new TextDecoder().decode(durl.rawData);
+      quill.setContents(quill.clipboard.convert({html}), "silent");
+      updateBodyClass(true);
     }
   } else {
     updateBodyClass();
-    setContent(sessionStorage.getItem("editor-content"))
+    const draft = sessionStorage.getItem("editor-content");
+    if (draft) quill.setContents(quill.clipboard.convert({html:draft}));
 
   }
 };
@@ -286,24 +285,20 @@ function getMetadata() {
   return object;
 }
 
+let revision = 0;
 async function handleContentChange() {
+  const change = ++revision;
 
   sessionStorage.setItem("editor-content", editor.innerHTML);
   var text = editor.innerText;
   let hasContent = text.trim().length > 0;
 
   updateBodyClass(hasContent);
-  if (!hasContent) return;
+  if (!hasContent) return updateLink(importedFileData || "", getMetadata());
 
   var metadata = getMetadata();
   var rawHTML = text.indexOf("</") > 0;
-  if (rawHTML) {
-    text = text.replace(/[ |\t]+/g, " ").replace(/> +</g, "> <");
-  } else {
-    text = editor.innerHTML;
-  }
-
-  console.log("text", text, rawHTML);
+  if (!rawHTML) text = editor.innerHTML;
   if (text.trim().length) {
     let url = `data:text/html;charset=utf-8,${encodeURIComponent(text)}`;
     let durl = new bitty.DataURL(url)
@@ -327,7 +322,8 @@ async function handleContentChange() {
     console.debug(`Compressed from ${url.length} to ${durl.href.length} bytes (${Math.round(ratio * 100)}%)`);
 
     
-    if (ratio >= 1.0) url = durl.href;
+    if (change !== revision) return;
+    url = durl.href;
     if (rawHTML) {
       updateLink(url, metadata);
     } else if (metadata.password || metadata.params) {
@@ -337,7 +333,7 @@ async function handleContentChange() {
     }
     setFileName("");
   } else if (importedFileData) {
-    updateLink(importedFileData, {title});
+    updateLink(importedFileData, metadata);
   } else {
     updateLink("");
   }
@@ -351,19 +347,11 @@ var maxLengths = {
 };
 
 let bittyLink = undefined;
-function updateLink(url, metadata, push) {
-  
-  let title = metadata.title;
-  
-  let includeMetadata = !metadata.includeMetadata;
-  let path = includeMetadata ? "/" : bitty.metadataToPath(metadata) ?? "/";
-  let prefix = includeMetadata ? bitty.encodePrettyComponent(title) : "";
-
-  if (url.length) {
-    url = path + "#" + prefix + "/" + url;
-  } else {
-    url = "/edit";
-  }
+function updateLink(url, metadata = {}, push) {
+  const title = metadata.title || "";
+  const base = new URL("./", import.meta.url);
+  url = url.length ? base.href + "#" + encodeURIComponent(title) + "/" + url
+                   : new URL("edit.html", base).href;
 
   document.getElementById("doc-title-text").innerText = title.length ? title : "";
 
@@ -371,8 +359,7 @@ function updateLink(url, metadata, push) {
 
   document.getElementById("canonical").href = bittyLink;
 
-  if(previewContent) {
-    console.log("previewing", bittyLink);
+  if(previewContent && url.includes("#")) {
     QS("#preview-frame").src = bittyLink;
   }
 
@@ -415,11 +402,9 @@ function share(e) {
   // })
   // .catch(console.error);
 }
-function makeQRCode() {
-  var url =
-    "https://chart.googleapis.com/chart?cht=qr&chs=512x512&chld=L|1&choe=UTF-8&chl=" +
-    encodeURIComponent(location.href);
-  this.href = url;
+function makeQRCode(event) {
+  event.preventDefault();
+  if (bittyLink) new bitty_menu.Menu().makeQR();
 }
 function upload() {
   document.getElementById('file-input').click();
@@ -441,6 +426,7 @@ function toggleMetadata(e) {
 let previewContent = false;
 function togglePreview(flag) {
   previewContent = !previewContent;
+  if (previewContent && bittyLink?.includes("#")) QS("#preview-frame").src = bittyLink;
   document.body.classList.toggle("preview", previewContent);
 }
 let formatContent = false;
@@ -470,14 +456,14 @@ function copyLink() {
 }
 
 function saveLink() {
-  var url = "/" + location.hash;
+  var url = "./" + location.hash;
   window.history.pushState(null, null, url);
   location.reload();
 }
 
 function tweetLink() {
   var url =
-    "https://twitter.com/intent/tweet?url=" + encodeURIComponent(location.href);
+    "https://twitter.com/intent/tweet?url=" + encodeURIComponent(bittyLink);
   window.open(url, "_blank");
   return false;
 }

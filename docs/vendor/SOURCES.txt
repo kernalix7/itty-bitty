@@ -1,0 +1,9 @@
+# 편집기 의존성
+
+외부 CDN 없이 원본 편집기를 열 수 있도록 다음 배포 파일과 라이선스를 포함합니다.
+
+- [Quill 2.0.3](https://github.com/slab/quill/releases/tag/v2.0.3) / quill.min.js, quill.snow.css, quill.LICENSE.txt
+- [highlight.js 11.5.1](https://github.com/highlightjs/highlight.js/releases/tag/11.5.1) / highlight.min.js, default.min.css, highlight.LICENSE.txt
+
+Quill 파일은 jsDelivr npm 배포본이며 edit.html의 기존 무결성 값을 유지합니다.
+highlight.js 파일은 cdnjs 배포본입니다.

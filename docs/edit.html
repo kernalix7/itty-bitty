@@ -2,29 +2,28 @@
 <html>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data: 'self'; script-src cdnjs.cloudflare.com cdn.jsdelivr.net cdn.quilljs.com 'self'; connect-src https://codepen.io https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com; style-src https://fonts.googleapis.com cdnjs.cloudflare.com cdn.jsdelivr.net cdn.quilljs.com 'unsafe-inline' 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data: 'self'; script-src 'self'; connect-src 'none'; style-src 'unsafe-inline' 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta id="themeColor" name="theme-color" content="#f1f1f1" media="(prefers-color-scheme: light)">
 <meta id="themeColorDark" name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
-<link rel="canonical" id="canonical" href="/edit">
+<link rel="canonical" id="canonical" href="./edit.html">
 
 <title>itty.bitty</title>
 <link rel="stylesheet" type="text/css" href="edit.css">
-<link id="favicon" rel="icon" href='/favicon.svg'>
+<link id="favicon" rel="icon" href='./favicon.svg'>
 <link rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.1/styles/default.min.css">
-<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet"
+      href="./vendor/default.min.css">
+<link href="./vendor/quill.snow.css" rel="stylesheet"
       integrity="sha384-ecIckRi4QlKYya/FQUbBUjS4qp65jF/J87Guw5uzTbO1C1Jfa/6kYmd6dXUF6D7i"
       crossorigin="anonymous">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.1/highlight.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.min.js"
+<script src="./vendor/highlight.min.js"></script>
+<script src="./vendor/quill.min.js"
         integrity="sha384-reiVBUvj2HgLgCZalqLFSMBVD9LdtiwGyybRGCq2AfP8Rgebz5DxEnwKp4FpagKV"
         crossorigin="anonymous"></script>
-<script src="/js/crypto-js.min.js"></script>
-<script src="/js/lzma/lzma_worker-min.js"></script>
-<script src="/edit.js" type="module"></script>
-<link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined">
+<script src="./js/crypto-js.min.js"></script>
+<script src="./js/lzma/lzma_worker-min.js"></script>
+<script src="./edit.js?pages=1" type="module"></script>
 
-<body>
+<body class="no-metadata">
 <iframe class="hide-before-edit" id="preview-frame"></iframe>
 <div class="editor-container">
 <div id="doc-file"></div>
@@ -38,7 +37,7 @@
 
 
 
-<div id="placeholder">&nbsp;itty bitty things<br>&nbsp;can be conveyed in a link.<br>&nbsp;type here &ndash; and then share!<p>&nbsp;<a id="ib-info" href="http://about.bitty.site" target="_blank">about itty bitty</a></p></div>
+<div id="placeholder">&nbsp;itty bitty things<br>&nbsp;can be conveyed in a link.<br>&nbsp;type here &ndash; and then share!<p>&nbsp;<a id="ib-info" href="https://github.com/kernalix7/itty-bitty" target="_blank">about itty bitty</a></p></div>
 
 <div id="editor"></div>
 
@@ -55,14 +54,14 @@
         <a id="copy">copy link</a>
         <hr>
         <span id="menus-share-hint" class="disabled">share via</span><br>
-        <a target="_blank" id="qrcode" href="https://zxing.appspot.com/generator/">make qr code</a>
+        <a id="qrcode" href="#">make qr code</a>
         <a target="_blank" id="twitter" href="https://twitter.com/">twitter</a>
         <!--  <a target="_blank" id="bitly" href="https://bitly.com/">Bitly</a><br> -->
 
         <a id="upload" style="display:none">upload file…</a>
         <hr>
-        <!-- <a id="new" href="/edit">new site</a><br> -->
-        <a id="about" target="_blank" href="http://about.bitty.site" id="about">about itty</a>
+        <!-- <a id="new" href="./edit.html">new site</a><br> -->
+        <a id="about" target="_blank" href="https://github.com/kernalix7/itty-bitty" id="about">about itty</a>
       </div>
     </div>
   </div>
@@ -72,15 +71,15 @@
     <div id="doc-title" class="toolbarbutton hide-before-edit" placeholder="untitled"> 
       <div class="title" id="doc-title-text"></div>
       <form id="md-contents" class="menu">
-        <div class="inputrow"><label for="md-title">title</label><input type="text" name="title" id="md-title" placeholder="untitled"><input title="Include link metadata" type="checkbox" name="includeMetadata" id="md-include" value="true" checked></div>
+        <div class="inputrow"><label for="md-title">title</label><input type="text" name="title" id="md-title" placeholder="untitled"><input title="Include link metadata" type="checkbox" name="includeMetadata" id="md-include" value="true" disabled hidden></div>
         <div class="inputrow metadata-on"><label for="md-description">description</label><input type="text" name="description" id="md-description" placeholder="text"></div>
         <div class="inputrow metadata-on"><label for="md-favicon">favicon</label><input type="text" name="favicon" id="md-favicon" placeholder="emoji or url"></div>
         <div class="inputrow metadata-on"><label for="md-image">image</label><input type="text" name="image" id="md-image" placeholder="image url"></div>
-        <div class="inputrow"><label for="md-password">password</label><input type="text" name="password" id="md-password" placeholder="encryption password"></div>
+        <div class="inputrow"><label for="md-password">password</label><input type="password" name="password" autocomplete="off" id="md-password" placeholder="encryption password"></div>
         <div class="inputrow"><label for="md-params">params</label><input type="text" name="params" id="md-params" placeholder="extra parameters"></div>
       </form>
     </div>
-    <div class="menu-item" contenteditable id="url-preview">https://bitty.site/something</div>
+    <div class="menu-item" contenteditable id="url-preview">링크 미리보기</div>
     <div class="menu-item" id="format-toggle">Aa</div>
     <span class="ql-formats">
       <button class="ql-bold"></button>

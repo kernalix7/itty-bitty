@@ -56,7 +56,7 @@ class DataURL {
 
       this.dataPrefix = HEAD_TAGS_EXTENDED();
       // todo: gzip starts with 0x1f8b
-      let encoding = url.startsWith("XQA") ? bitty.LZMA_MARKER : bitty.GZIP_MARKER;
+      let encoding = url.startsWith("XQA") ? LZMA_MARKER : GZIP_MARKER;
       url = `data:text/html;charset=utf-8;format=${encoding};base64,${url}`;
     }
     
@@ -141,7 +141,6 @@ class DataURL {
 
     if (this.params.cipher && this.params._password) {
       let encryptedData = await encryptData(this.params.cipher, this.params._password, compressedData);
-      console.log("ENCRYPTED", compressedData, encryptedData)
       compressedData = encryptedData
     }
 
@@ -258,7 +257,7 @@ async function decompressDataGzip(data) {
 
   }
 
-  return import("/js/gzip/pako.min.js").then((module) => {
+  return import("./js/gzip/pako.esm.mjs").then((pako) => {
     return pako.inflate(data);
   });
 }
@@ -271,7 +270,7 @@ async function compressDataGzip(data) {
     if (response) return response
   }
 
-  return import("/js/gzip/pako.min.js").then((module) => {
+  return import("./js/gzip/pako.esm.mjs").then((pako) => {
     return pako.deflate(data, {level:"9"});
   });
 }
@@ -280,17 +279,17 @@ async function decompressData(data, encoding, callback) {
   if (encoding == GZIP_MARKER) {
     return decompressDataGzip(data)
   } else if (encoding == BROT_MARKER) {
-    return import("/js/brotli/decode.js").then((module) => {
+    return import("./js/brotli/decode.js").then((module) => {
       return module.BrotliDecode(data);
     });
   } else if (encoding == LZMA_MARKER || encoding == LZMA64_MARKER) {
     return new Promise(function(resolve, reject) {
-      loadScript("/js/lzma/lzma_worker-min.js").then((s) => {
+      loadScript("./js/lzma/lzma_worker-min.js").then((s) => {
         LZMA.decompress(data, (result, error) => {
           if (error) reject(error);
-          resolve(stringToByteArray(result));
+          else resolve(stringToByteArray(result));
         });
-      })
+      }).catch(reject);
     });
   }
 }
@@ -300,7 +299,7 @@ async function encryptData(cipher, pass, base64) {
   let encrypted = await subtleEncryptData(base64, pass);
   return encrypted
   return new Promise((resolve, reject) => {
-    loadScript("/js/crypto-js.min.js").then(() => {
+    loadScript("./js/crypto-js.min.js").then(() => {
       console.log("encrypting", cipher)
       let encrypted = CryptoJS[cipher.toUpperCase()].encrypt(base64, pass);
       return resolve(CryptoJS.enc.Base64.stringify(encrypted));
@@ -313,7 +312,7 @@ async function decryptData(cipher, base64, password) {
   if (!pass) return (base64);
   return subtleDecryptData(base64, pass)
   return new Promise((resolve, reject) => {
-    loadScript("/js/crypto-js.min.js").then(() => {
+    loadScript("./js/crypto-js.min.js").then(() => {
       var words = CryptoJS.enc.Base64.parse(base64);
       let decrypted = CryptoJS[cipher.toUpperCase()].decrypt(words, pass);
       console.log(decrypted, CryptoJS.enc.Base64.stringify(decrypted))
@@ -406,6 +405,10 @@ function loadScript(src, type, callback) {
 
     script = document.createElement("script")
     if (type && type.length) script.type = type;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("스크립트를 불러올 수 없습니다. " + src));
+    };
     script.onload = () => resolve(script);
     script.src = script.id = src;
     document.head.appendChild(script);

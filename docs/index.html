@@ -4,14 +4,23 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
 <meta name="description" content="itty bitty things can be conveyed in a link.">
-<!-- <link rel="manifest" href="/manifest.json"> -->
-<link rel="icon" href="/favicon.svg" id="favicon">
-<link rel="stylesheet" href="/index.css" inline>
+<!-- <link rel="manifest" href="./manifest.json"> -->
+<link rel="icon" href="./favicon.svg" id="favicon">
+<link rel="stylesheet" href="./index.css" inline>
 <meta id="themeColor" name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta id="themeColorDark" name="theme-color" content="#16161D" media="(prefers-color-scheme: dark)">
-<script type="module" src="/bitty.js" inline></script>
-<script type="module" src="/index.js" inline></script>
-<script nomodule> location.href = "/v1/" + location.hash </script>
-<noscript>itty.bitty requires JavaScript.</noscript>
+<script type="module" src="./bitty.js?pages=1" inline></script>
+<script type="module" src="./index.js?pages=1" inline></script>
+<script nomodule> location.href = "./v1/" + location.hash </script>
 </head>
+<body>
+<noscript>이 페이지는 JavaScript가 필요합니다.</noscript>
+<p id="boot" hidden>페이지를 불러오지 못했습니다. 새로고침하거나 GitHub Pages 배포 상태를 확인하세요.</p>
+<script>
+  setTimeout(() => {
+    const hint = document.getElementById("boot");
+    if (hint && !document.querySelector("iframe")) hint.hidden = false;
+  }, 8000);
+</script>
+</body>
 </html>

@@ -1,4 +1,8 @@
-import * as bitty from '/bitty.js';
+import * as bitty from './bitty.js?pages=1';
+
+function shareURL() {
+  return document.getElementById("canonical")?.href || location.href;
+}
 
 class ShareForm {
   constructor() {
@@ -61,40 +65,38 @@ class Menu {
   }
 
   makeTinyurl() {
-    console.log("url", location.href)
-    location.href='https://tinyurl.com/create.php?url=' + encodeURIComponent(location.href)  
+    location.href='https://tinyurl.com/create.php?url=' + encodeURIComponent(shareURL())
   }
 
   makeText() {
-    console.log("url", location.href)
-    location.href='imessage:&body=' + encodeURIComponent(location.href)  
+    location.href='imessage:&body=' + encodeURIComponent(shareURL())
   }  
 
-  makeQR() {
-    bitty.loadScript('/js/qrious.min.js', null, "").then(() => {
-      console.log("qrious loaded", location.href);
-      let qrDialog = el("dialog#qr-dialog.dialog",
-        el("canvas", {id: "qr"}),
-        el("div", document.title)
-        );
-        qrDialog.onclick = () => {
-          qrDialog.close();
-          qrDialog.parentNode.removeChild(qrDialog)
-        }
-      document.body.append(qrDialog);
-      qrDialog.showModal();
-      var qr = new QRious({
-        element: document.getElementById("qr"),
-        background: 'transparent',
-        foreground: 'currentColor',
-        size: 500,
-        value: location.href,
+  async makeQR() {
+    const url = shareURL();
+    if (new TextEncoder().encode(url).length > 2953) {
+      return alert("링크가 QR 한 개에 들어가지 않습니다. 본문을 줄여 주세요.");
+    }
+    try {
+      await bitty.loadScript("./js/qrious.min.js");
+      const canvas = el("canvas");
+      const dialog = el("dialog#qr-dialog.dialog", canvas, el("div", document.title));
+      canvas.style.cssText = "width:min(78vw,70vh,640px);height:auto";
+      dialog.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => dialog.remove(), {once:true});
+      new QRious({
+        element: canvas, background: "white", foreground: "black",
+        size: 1100, padding: 128, level: "L", value: url
       });
-    })
-  }  
+      document.body.append(dialog);
+      dialog.showModal();
+    } catch {
+      alert("QR 코드를 만들 수 없습니다. 링크 길이와 스크립트 경로를 확인하세요.");
+    }
+  }
+
   sendEmail() {
-    console.log("url", location.href)
-    location.href='mailto:info@example.com?body=' + encodeURIComponent(location.href)  
+    location.href='mailto:?body=' + encodeURIComponent(shareURL())
   }
 
   makeToot() {
@@ -103,18 +105,18 @@ class Menu {
 
   makeTweet() {
     var url =
-      "https://twitter.com/intent/tweet?url=" + encodeURIComponent(location.href);
+      "https://twitter.com/intent/tweet?url=" + encodeURIComponent(shareURL());
     window.open(url, "_blank");
     return false;
   }
 
   showAbout() {
-    var url = "https://about.bitty.site";
+    var url = "https://github.com/kernalix7/itty-bitty";
     window.open(url, "_blank");
     return false;
   }
    copyLink() {
-    var text = location.href;
+    var text = shareURL();
     var dummy = document.createElement("input");
     document.body.appendChild(dummy);
     dummy.value = text;
@@ -130,14 +132,14 @@ class Menu {
   
   
   systemShare( info) {
-    if (!info.url) info = {title:document.title, text:document.title, url:location.href};
+    if (!info.url) info = {title:document.title, text:document.title, url:shareURL()};
     
     if (navigator.share) {
       navigator.share(info)
         .then(() => { console.log('Shared!');})
         .catch(console.error);
     } else {
-      copyLink(info)
+      Menu.prototype.copyLink()
     }
   }
 
@@ -161,7 +163,7 @@ class Menu {
   }
 
   show(info) {
-    let url = location.href;
+    let url = shareURL();
     let fullMenu = !info;
     this.button?.classList.add("open")
     let urlField = el("input.url", {value:url, readonly:true});

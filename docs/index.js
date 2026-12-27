@@ -1,5 +1,5 @@
-  import * as bitty from '/bitty.js';
-  import * as bitty_menu from '/bitty-menu.js';
+  import * as bitty from './bitty.js?pages=1';
+  import * as bitty_menu from './bitty-menu.js?pages=1';
 
   window.bitty = bitty;
 
@@ -28,7 +28,7 @@
     if (!document.iframe) {  
       let iframe = document.createElement('iframe');
       iframe.id = "iframe";
-      iframe.sandbox = "allow-same-origin allow-scripts allow-forms allow-top-navigation allow-popups allow-modals allow-popups-to-escape-sandbox";
+      iframe.sandbox = "allow-scripts allow-modals";
       if (iframe.sandbox.supports('allow-downloads')) iframe.sandbox.add('allow-downloads');
       document.body.appendChild(iframe);
       document.iframe = iframe;
@@ -93,12 +93,12 @@
   window.el = bitty.el;
 
   const renderers = {
-    "application/ld+json": {script:"/render/recipe.html"},
+    "application/ld+json": {script:"./render/recipe.html"},
     "text/canvas+javascript": {script:"canvas"},
     "text/javascript": {script:"script"},
-    // "text/vcard": {script:"/render/contact.html"},
-    "mecard": {script:"/render/contact.html"},
-    "application/bitsy": {script:"/render/bitsy.html", sandbox:"bitsy"},
+    // "text/vcard": {script:"./render/contact.html"},
+    "mecard": {script:"./render/contact.html"},
+    "application/bitsy": {script:"./render/bitsy.html", sandbox:"bitsy"},
     "c": {script:"color"},
     "e": {rewrite: "data:text/html;cipher=aes;format=gz;base64,"},
     "text/rawhtml": {script:"parse"},
@@ -194,25 +194,21 @@
  
 
   window.addEventListener("message", function(e) {
-    console.debug("Message:", e.origin, e.data, e)
+    if (!document.iframe || e.source !== document.iframe.contentWindow ||
+        !e.data || typeof e.data !== "object") return;
     showLoader(false);
       if (e.data.loading != undefined) showLoader(e.data.loading);
 
       if (e.data.title) document.title = e.data.title;
       if (e.data.favicon) setFavicon(e.data.favicon);
       if (e.data.themeColor) setThemeColor(e.data.themeColor);
-      if (e.data.updateURL) {
-        let path = bitty.metadataToPath(e.data) + window.location.hash;
-        window.history.replaceState(null, null, path);
-      }
-
       if (e.data.share) {
         share(e.data.share);
       }
       if (e.data.wakeLock) {
         getWakeLock();
       }
-      if (e.data.updateHash) {
+      if (typeof e.data.updateHash === "string" && e.data.updateHash.startsWith("#")) {
         window.history.replaceState(null, null, e.data.updateHash);
       }
       if (e.data.replaceURL) {
@@ -220,11 +216,12 @@
           let durl = new bitty.DataURL(e.data.replaceURL);
 
           durl.compress().then(arg => {
-            window.history.replaceState(null, null, "/#/" + arg.href);
+            window.history.replaceState(null, null, "./#/" + arg.href);
             renderContent();
           })
 
         } else {
+          if (!String(e.data.replaceURL).startsWith("#")) return;
           window.history.replaceState(null, null, e.data.replaceURL);
           renderContent();
         }
@@ -243,7 +240,7 @@
       el("div", {}, error),
       el("form", {method: "dialog"}, 
 
-        el("button", {onclick:() => location.href = "https://parse.bitty.site"}, "Learn More"),
+        el("button", {onclick:() => location.href = "./edit.html"}, "편집기 열기"),
         el("button", {onclick:history.back.bind(history)}, "Go Back")));
     document.body.appendChild(dialog)
     dialog.showModal();
@@ -257,11 +254,7 @@
 
     let content = null //sessionStorage.getItem("editor-content");
     if (content || (fragment.length < 3 && !isFramed)) {
-      return location.href = "/edit";
-    }
-
-    if (window.location.search) { // Redirect search to path (coming out of server opengraph forwarding)
-      window.history.replaceState(null, null, window.location.search.substring(1) + "#" + fragment);
+      return location.replace("./edit.html");
     }
 
     var isIE = navigator.userAgent.match(/rv:11/);
@@ -275,7 +268,7 @@
       console.log("Compressing URL", durl);
       delete durl.params.compress;
       durl.compress(bitty.GZIP_MARKER).then(arg => {
-        window.history.replaceState(null, null, "/#/" + arg.href);
+        window.history.replaceState(null, null, "./#/" + arg.href);
         renderContent();
       })
       return;
@@ -288,22 +281,11 @@
     var renderMode = "data";
     var renderer;
 
-    let components = window.location.pathname.substring(1).split("/");
-    let info = {}
-    info.title = decodeURIComponent(components.shift()).replace(/-/g, " ").replace(/–/g, "-");
-    let i;
-    for (i = 0; i < components.length; i+=2) {
-      let key = components[i];
-      let value = decodeURIComponent(components[i+1]);
-      if (key.length && value.length) info[key] = value;
-    }
-    info.d = info.d?.replace(/-/g, " ").replace(/–/g, "-");
-
-    if (info.f) setFavicon(info.f);
-
+    // Pages 프로젝트 경로에는 문서 메타데이터가 없습니다.
+    let info = {};
     var slashIndex = fragment.indexOf("/");
     var title = fragment.substring(0, slashIndex) || info.title;
-    if (title) title = decodeURIComponent(title.replace(/_/g, " "))
+    if (title) title = decodeURIComponent(title)
     var type = undefined;
     var description = undefined;
 
@@ -314,8 +296,8 @@
     var link = document.getElementById("edit");
     if (editable) {
       fragment = fragment.substring(1);
-      document.body.appendChild(el("a", {id: "edit", onclick: function() { location.href = "/edit" + location.hash}}))
-      // link.href = "/edit" + location.hash;
+      document.body.appendChild(el("a", {id: "edit", onclick: function() { location.href = "./edit.html" + location.hash}}))
+      // link.href = "./edit.html" + location.hash;
     }
 
     if (fragment.startsWith("data:")) {
@@ -348,7 +330,7 @@
 
       if (renderer) {
         var script = renderer.script;
-        if (script.indexOf("/") == -1)  script = location.origin + '/render/' + script + '.js'
+        if (script.indexOf("/") == -1)  script = new URL('./render/', import.meta.url).href + script + '.js'
         renderMode = "script";
       }
 
@@ -364,7 +346,8 @@
         if (renderer) {
           return renderContentWithScript({renderer, title, info, body:fragment, url:fragment});
         }
-        return window.location.replace(fragment);
+        showLoader(false);
+        return showError("지원하지 않는 링크 형식입니다.");
       }
 
       var compressed = true;
@@ -395,11 +378,13 @@
     if (!dataURL) return;
 
     if (isIE && renderMode == "data") renderMode = "frame";
-    let overwriteSelf = isWatch && !params.script.endsWith(".html");
+    let overwriteSelf = false;
 
-    console.log("🖋 Rendering mode: " + "\x1B[1m" + renderMode, {url:durl})
+
     
     if (renderMode == "data") {
+      // HTML 문서는 부모 페이지로 이동하거나 부모의 저장소에 접근할 수 없습니다.
+      iframe.sandbox = "allow-scripts allow-modals";
       iframe.src = dataURL;
       showLoader(false)   
     } else {
@@ -412,21 +397,30 @@
       });
     }
     
-    let recordHistory = true
+    let recordHistory = false;
     if (!isFramed && recordHistory) recordToHistory(durl);
 
   };
 
-  window.addEventListener('DOMContentLoaded',renderContent);
-  window.addEventListener('hashchange',renderContent);
+  function openLink() {
+    renderContent().catch(() => {
+      showLoader(false);
+      showError("내용을 불러오지 못했습니다. 링크가 끝까지 복사되었는지 확인하세요.");
+    });
+  }
+  window.addEventListener("DOMContentLoaded", openLink);
+  window.addEventListener("hashchange", openLink);
 
-  
-  const SCRIPT_LOADER = `<!doctype html><meta charset=utf-8><script src="${location.origin}/render.js"></script>`
+  const SCRIPT_LOADER = `<!doctype html><meta charset=utf-8><script src="${new URL("./render.js", import.meta.url).href}"></script>`
   async function renderContentWithScript(params) {
 
+    if (params.renderer?.sandbox || typeof params.renderer?.script !== "string") {
+      showLoader(false);
+      return showError("이 형식은 GitHub Pages에서 지원되지 않습니다.");
+    }
     params.script = params.renderer.script;
     params.originalURL = location.href;
-    if (params.script.indexOf("/") == -1)  params.script = location.origin + '/render/' + params.script + '.js'
+    if (params.script.indexOf("/") == -1)  params.script = new URL('./render/', import.meta.url).href + params.script + '.js'
     
     if (params.overwrite) { 
       
@@ -443,7 +437,7 @@
         } else {
           // Overwrite the current page with the script. Dangerous, but required for browsers on apple watch to scroll.
           let scriptEl = document.createElement("script")
-          scriptEl.src = "/render.js"
+          scriptEl.src = "./render.js"
           scriptEl.addEventListener('load', function(e) {
             console.log("Loaded script", scriptEl.src);
             renderScriptContent(params, "*");
@@ -462,7 +456,7 @@
       // iframe.srcdoc = SCRIPT_LOADER;
 
       let src = window.scriptDomain ?? location.origin;
-      src += "/render";
+      src += new URL("./render.html", import.meta.url).pathname;
 
       let sandbox = params.renderer?.sandbox;
 
